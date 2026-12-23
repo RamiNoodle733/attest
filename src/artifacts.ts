@@ -37,16 +37,18 @@ export const errorMessage = (err: unknown): string =>
 
 /**
  * Reduces an OCI image reference to a bare "registry/repository" reference by
- * removing any tag and/or digest suffix. A tag or digest is preserved in the
- * attestation subject but must be stripped before pushing the attestation to
- * the registry: the subject's digest already pins the exact image, and the
- * registry-push path (@sigstore/oci) only accepts a bare reference.
+ * removing any "https://" scheme and any tag and/or digest suffix. These are
+ * preserved in the attestation subject but must be stripped before pushing the
+ * attestation to the registry: the subject's digest already pins the exact
+ * image, and the registry-push path (@sigstore/oci) only accepts a bare
+ * reference.
  *
  * Handles every reference form:
  *   - foo/bar              -> foo/bar
  *   - foo/bar:tag          -> foo/bar
  *   - foo/bar@sha256:…      -> foo/bar
  *   - foo/bar:tag@sha256:…  -> foo/bar
+ *   - https://host/foo/bar  -> host/foo/bar
  *
  * A registry port (e.g. "localhost:5000/repo") is preserved, since only a
  * colon appearing after the final path separator is treated as a tag.
@@ -54,7 +56,8 @@ export const errorMessage = (err: unknown): string =>
 export const bareImageName = (name: string): string => {
   // Drop a digest suffix ("@sha256:…") first, if present.
   const atIndex = name.indexOf('@')
-  const ref = atIndex === -1 ? name : name.slice(0, atIndex)
+  const undigested = atIndex === -1 ? name : name.slice(0, atIndex)
+  const ref = undigested.replace(/^https:\/\//i, '')
   // Then drop a tag suffix (":tag"), but not a registry port (a colon that
   // appears before the final path separator).
   const lastSlash = ref.lastIndexOf('/')

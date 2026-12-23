@@ -809,6 +809,15 @@ describe('parseArtifactsList', () => {
     it('should strip a bare "name:tag" reference with no registry path', () => {
       expect(bareImageName('app:v1')).toBe('app')
     })
+
+    it('should strip a leading https:// scheme', () => {
+      expect(bareImageName('https://ghcr.io/owner/app')).toBe(
+        'ghcr.io/owner/app'
+      )
+      expect(
+        bareImageName(`HTTPS://localhost:5000/owner/app:v1@${DIGEST}`)
+      ).toBe('localhost:5000/owner/app')
+    })
   })
 
   describe('requireSingleOCI option', () => {

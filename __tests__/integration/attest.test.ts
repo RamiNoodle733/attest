@@ -158,6 +158,24 @@ describe('createAttestation', () => {
         expect.objectContaining({ imageName: 'ghcr.io/test-owner/test-repo' })
       )
     })
+
+    it('should strip an https:// scheme before pushing', async () => {
+      const subjects = [
+        {
+          ...TEST_SUBJECT_WITH_REGISTRY,
+          name: 'https://ghcr.io/test-owner/test-repo'
+        }
+      ]
+
+      await createAttestation(subjects, TEST_PREDICATE, pushOpts)
+
+      expect(mockGetRegistryCredentials).toHaveBeenCalledWith(
+        'ghcr.io/test-owner/test-repo'
+      )
+      expect(mockAttachArtifactToImage).toHaveBeenCalledWith(
+        expect.objectContaining({ imageName: 'ghcr.io/test-owner/test-repo' })
+      )
+    })
   })
 
   describe('storage record creation', () => {
